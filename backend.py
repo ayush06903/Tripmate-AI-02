@@ -23,6 +23,7 @@ from langchain_core.messages import (
     SystemMessage,
 )
 from langchain_groq import ChatGroq
+#phle hmm alg alag files me define custom tools ko import kr rhe the aur unko utilize kr rhe the but now we are using mcp client-server connection to do so so we comment the import of these custom tools
 # from tools.tavily_tool import tavily_search
 # from tools.flight_tool import search_flights
 from mcp_client import tavily_mcp_search, aviation_mcp_call, extract_destination, forecast_mcp_search, weather_mcp_search
@@ -127,11 +128,15 @@ def flight_agent(state: TravelState):
     query = state["user_query"]
 
     try:
-
+                   #we use asyncio.run to call async function
         airports = asyncio.run(
-            aviation_mcp_call(
+            aviation_mcp_call(        #to jb hmne mcp_client.py dekha tha to usme hmne aviation_mcp_callfunction likha tha jisme phle to hmm aviation stackk ke mcp server me present saare tools ko fetch kr rhe the
+                                      #aur phir un fetched tools me se finally un tools ko alg variable me store kr rhe the which user has passed as argument whil whilling our function
+                
+                #to hmm yha pr same kr rhe hai by passing "list_airports" tool
                 "list_airports"
             )
+            #to ye aviation_mcp_call wala jo function call hai will 
         )
 
         airlines = asyncio.run(
@@ -140,16 +145,18 @@ def flight_agent(state: TravelState):
             )
         )
 
-
+        #printing all info that we fetched 
         print("\nAIRPORTS:", airports)
         print("\nAIRLINES:", airlines)
 
+        #making a package of all the info that we fetched tfrom mcp server above
         prompt = FLIGHT_AGENT_PROMPT.format(
             query=query,
             airport_data=str(airports)[:3000],
             airline_data=str(airlines)[:3000]
         )
 
+                   #invoking our llm and passing all the info that we fetched till now from mcp server
         response = llm.invoke([
             SystemMessage(
                 content="You are an expert travel flight planner."
@@ -181,12 +188,15 @@ def flight_agent(state: TravelState):
 # Hotel Agent
 # =========================
 
+#we use "tavily search" tool that we fetched from mcp server to fetch hotel info
 def hotel_agent(state: TravelState):
     query = f"Best hotels for {state['user_query']}"
     # hotel_results = tavily_search(query)
+                    #this is how we call  mcp 
     hotel_results = asyncio.run(tavily_mcp_search(query))
 
     return {
+        #updating "hotel_results" state variable value as per reult provided by thi mcp serevr call
         "hotel_results": hotel_results,
         "messages": [
             AIMessage(content="Hotel information fetched.")
@@ -201,19 +211,25 @@ def hotel_agent(state: TravelState):
 # Weather Agent
 # =========================
 
+#weather agent ke case me we are creating a custom mcp server-->refer diagram.excalidraw for better refrence
 def weather_agent(state: TravelState):
 
+    #extracting destination from prompt that use has given us
     city = extract_destination(state["user_query"])
 
+    #calling weather mcp tool
     weather_data = asyncio.run(
         weather_mcp_search(city)
     )
 
+    #calling forecast mcp tool
     forecast_data = asyncio.run(
         forecast_mcp_search(city)
     )
 
+    #return tool results
     return {
+        #updating weather_results state variable's value
         "weather_results": f"""
         Current Weather:
         {weather_data}
@@ -254,12 +270,14 @@ Weather Results:
 Make the itinerary practical, budget-aware, and easy to follow.
 """
 
+    #invoking llm to create an itenary keeping the prompt that we are providing which contains all the important results of prior agent calls
     response = llm.invoke([
         SystemMessage(content="You are an expert travel planner."),
         HumanMessage(content=prompt)
     ])
 
     return {
+        #updating "itenary" state variable with given result
         "itinerary": response.content,
         "messages": [response],
         "llm_calls": state.get("llm_calls", 0) + 1
@@ -272,6 +290,7 @@ Make the itinerary practical, budget-aware, and easy to follow.
 # =========================
 
 def final_agent(state: TravelState):
+    #adding state variable "itinerary" value too that we got from previous agent 
     final_prompt = f"""
 Generate the final travel response for the user.
 
@@ -287,7 +306,7 @@ Hotels:
 Weather:
 {state['weather_results']}
 
-Itinerary:
+Itinerary:           
 {state['itinerary']}
 
 Format the final answer beautifully using these sections:

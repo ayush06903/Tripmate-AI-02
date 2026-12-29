@@ -67,7 +67,10 @@ client = MultiServerMCPClient(
         },
 
         "aviationstack": {
+            #aviation stack ka koi remote mcp server nhi hai... there is one on github which runs locally(local mcp server) 
+            #so here we are using that only thats why we put transport method as stdio
             "transport": "stdio",
+            #so if we add this configuration here it automatically establishes connection with that github repo
             "command": "uvx",
             "args": [
                 "aviationstack-mcp"
@@ -97,6 +100,7 @@ client = MultiServerMCPClient(
 # Diagnostic function
 # ==========================================
 
+#this function gets us all the functions/tools that are there in "tavily"/"aviationstack"/"weather" mcp servers
 async def get_all_tools():
     """
     Load each MCP server separately.
@@ -157,16 +161,19 @@ async def initialize_mcp():
     if search_tool is not None:
         return
 
+            #this fetches all the tools that "tavily" mcp server provides
     tools = await client.get_tools(
         server_name="tavily"
     )
 
+    #saving all the tools inside tool_by_name variable
     tools_by_name = {
         tool.name: tool
         for tool in tools
     }
 
-    search_tool = tools_by_name.get(
+    #ab since we know ki hme "tavily" mcp server ka ek spicific "tavily_search" tool chahiye
+    search_tool = tools_by_name.get(         #we saved "tavily_search" tool inside search_tool variable
         "tavily_search"
     )
 
@@ -183,9 +190,10 @@ async def initialize_mcp():
         )
 
 
+#this is he function which takes query from user and then returns result after searching internet
 async def tavily_mcp_search(query: str):
     await initialize_mcp()
-
+                   #calling tavily mcp server that is stored inside search_tool varaible as we did in initialize_mcp function above
     result = await search_tool.ainvoke(
         {
             "query": query
@@ -214,26 +222,30 @@ async def initialize_aviation_tools():
         server_name="aviationstack"
     )
 
+    #storing all the tools provided by aviationstack mcp server 
     aviation_tools = {
         tool.name: tool
         for tool in tools
     }
 
+    #if we couldnot get any tool from aviationstack mcp server then we throw error
     if not aviation_tools:
         raise RuntimeError(
             "AviationStack MCP connected but "
             "returned no tools."
         )
 
+                           #ye tool name parmeter hai in which user will send tool name from aviationstack mcp serverr which user needs to use
+async def aviation_mcp_call(tool_name: str, tool_args: dict = None):
+                                             #tool_args contains joourney info in dictionary format
 
-async def aviation_mcp_call(
-    tool_name: str,
-    tool_args: dict = None
-):
+    #phle calling oopr wala function-->fetching all tools from avaitionstack mcp server
     await initialize_aviation_tools()
 
+    #now filtering and saving only those tools which user has passsed during function call and saving those tools inside tool variable
     tool = aviation_tools.get(tool_name)
 
+    #in case we couldnot fetch any then raise error
     if tool is None:
         available_tools = ", ".join(
             sorted(aviation_tools.keys())
@@ -248,6 +260,10 @@ async def aviation_mcp_call(
 
     result = await tool.ainvoke(
         tool_args or {}
+        #tools_args looks something like->tool_args = {
+                                            #"departure": "DEL",
+                                            #"arrival": "BOM"
+                                         #}
     )
 
     return result
@@ -262,6 +278,7 @@ forecast_tool = None
 
 
 async def initialize_weather_tools():
+    #since we know hmne apne custom mcp tool me 2 tools define kre hai to yha pr hmm un dono tools ko intialize krenge
     global weather_tool
     global forecast_tool
 
@@ -283,19 +300,22 @@ async def initialize_weather_tools():
         server_name="weather"
     )
 
+    #loading both the tools inside "tools_by_name" variable
     tools_by_name = {
         tool.name: tool
         for tool in tools
     }
 
-    weather_tool = tools_by_name.get(
+    #dono tools ko alag alag variable me store krlo
+    weather_tool = tools_by_name.get(                   #storing "get_current_weather" tool in weather_tool variable
         "get_current_weather"
     )
 
-    forecast_tool = tools_by_name.get(
+    forecast_tool = tools_by_name.get(                  #storing "get_forecast" tool inside "get_forecast" variable
         "get_forecast"
     )
 
+    #incase dono me se kisi bhi tool ko respective variable me store nhi krppaye to add that tool inside missing_tool list
     missing_tools = []
 
     if weather_tool is None:
@@ -324,6 +344,7 @@ async def initialize_weather_tools():
 async def weather_mcp_search(city: str):
     await initialize_weather_tools()
 
+                   #invoking weather tool to fetch weather info
     result = await weather_tool.ainvoke(
         {
             "city": city
@@ -335,7 +356,7 @@ async def weather_mcp_search(city: str):
 
 async def forecast_mcp_search(city: str):
     await initialize_weather_tools()
-
+                  #invoking forecast tool to fetch forecast info
     result = await forecast_tool.ainvoke(
         {
             "city": city

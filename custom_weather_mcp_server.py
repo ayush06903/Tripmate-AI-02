@@ -1,4 +1,4 @@
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP           #python library that is used to create mcp serevr
 import requests
 import os 
 from dotenv import load_dotenv
@@ -8,14 +8,15 @@ load_dotenv()
 mcp = FastMCP("Weather MCP Server")
 
 
-OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")
+OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")        #since we will create a cusot serevr and then we will create a custom function and inside that custom function we will fo this api call
 
 
-@mcp.tool()
-def get_current_weather(city: str):
+@mcp.tool()     #if we put this decorator above a python function then it becomes mcp tool
+def get_current_weather(city: str):          #this is just a simple function in which if we give city name then it returns weather info of that city
 
     response = requests.get(
         "https://api.openweathermap.org/data/2.5/weather",
+                     #since ye hmara custom mcp tool hai aur in future agr open weather ne apni api me kch change kra to yha pr hmko hi api chahnge kri hogi as ourselves are owner of this custom mcp serevr
         params={
             "q": city,
             "appid": OPENWEATHER_API_KEY,
@@ -25,6 +26,7 @@ def get_current_weather(city: str):
 
     data = response.json()
 
+    #incase api call ki http req success nhi rhi
     if response.status_code != 200:
         return data
 
@@ -81,4 +83,4 @@ def get_forecast(city: str):
 
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run()            #so to locally run this mcp server that we have created we need to put mcp.run() here
